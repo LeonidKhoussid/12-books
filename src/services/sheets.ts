@@ -211,12 +211,6 @@ export class SheetsService {
     if (this.booksCache && (now - this.booksCacheTime) < this.BOOKS_CACHE_TTL) {
       // Filter cached books by query using improved matching
       const matchedBooks = this.booksCache.filter(book => this.matchesBook(book, query));
-      console.log(`Using cache for query "${query}", found ${matchedBooks.length} matches`);
-      if (matchedBooks.length > 0 && matchedBooks.length <= 5) {
-        matchedBooks.forEach((book, idx) => {
-          console.log(`  ${idx + 1}. "${book.title}" by ${book.author}, availability: ${book.availability}`);
-        });
-      }
       return matchedBooks;
     }
     
@@ -224,30 +218,24 @@ export class SheetsService {
       // Get more columns to cover all possible fields (including Цена)
       const response = await this.sheets.spreadsheets.values.get({
         spreadsheetId: this.spreadsheetIdBooks,
-        range: 'Inventory!A:R', // Covering all columns: Название through Цена
+        range: 'Общая матрица товаров!A:R', // Covering all columns: Название through Цена
       });
 
       const rows = response.data.values || [];
-      console.log(`Inventory sheet has ${rows.length} rows`);
       if (rows.length > 0) {
-        console.log(`First row: ${JSON.stringify(rows[0])}`);
       }
       if (rows.length > 1) {
-        console.log(`Second row (headers): ${JSON.stringify(rows[1])}`);
       }
       
       if (rows.length < 2) {
-        console.log('Inventory sheet has less than 2 rows, returning empty array');
         return []; // Need at least header row (row 1) and data row (row 2)
       }
 
       // Headers are in the second row (index 1) - first row might be date or empty
       const headers = rows[1];
-      console.log('Inventory headers found:', headers);
       
       // Trim whitespace from headers for matching (headers may have trailing spaces)
       const trimmedHeaders = headers.map((h: string) => (h || '').toString().trim());
-      console.log('Trimmed headers:', trimmedHeaders);
       
       const books: Book[] = [];
 
@@ -255,12 +243,9 @@ export class SheetsService {
       const titleIdx = trimmedHeaders.indexOf('Название');
       const authorIdx = trimmedHeaders.indexOf('Автор');
       
-      console.log(`Title index: ${titleIdx}, Author index: ${authorIdx}`);
-      console.log(`All headers: ${trimmedHeaders.join(' | ')}`);
       
       if (titleIdx === -1 || authorIdx === -1) {
-        const errorMsg = `Required columns (Название, Автор) not found in Inventory sheet. Found headers: ${trimmedHeaders.join(', ')}`;
-        console.error(errorMsg);
+        const errorMsg = `Required columns (Название, Автор) not found in Общая матрица товаров sheet. Found headers: ${trimmedHeaders.join(', ')}`;
         throw new Error(errorMsg);
       }
       
@@ -305,7 +290,6 @@ export class SheetsService {
           
           // Debug log for problematic cases (first few rows or when availability seems wrong)
           if (i <= 5 || (availStr && availStr.length > 0 && availability === 0 && /[1-9]/.test(availStr))) {
-            console.log(`Row ${i}: availability raw="${rawValue}", string="${availStr}", cleaned="${cleaned}", final=${availability}`);
           }
         }
 
@@ -336,7 +320,6 @@ export class SheetsService {
             if (originalRowIndex < rows.length && availabilityIdx !== -1) {
               const rawAvailability = rows[originalRowIndex][availabilityIdx];
               if (rawAvailability !== undefined && rawAvailability !== null) {
-                console.log(`Match found: "${book.title}" - raw availability value: "${rawAvailability}" (type: ${typeof rawAvailability}), parsed: ${book.availability}`);
               }
             }
           }
@@ -346,20 +329,15 @@ export class SheetsService {
       
       // Log first few matches for debugging
       if (matchedBooks.length > 0 && matchedBooks.length <= 5) {
-        console.log(`Found ${matchedBooks.length} matching books for query "${query}":`);
         matchedBooks.forEach((book, idx) => {
-          console.log(`  ${idx + 1}. "${book.title}" by ${book.author}, availability: ${book.availability}`);
         });
       } else if (matchedBooks.length > 5) {
-        console.log(`Found ${matchedBooks.length} matching books (showing first 3):`);
         matchedBooks.slice(0, 3).forEach((book, idx) => {
-          console.log(`  ${idx + 1}. "${book.title}" by ${book.author}, availability: ${book.availability}`);
         });
       }
       
       return matchedBooks;
     } catch (error) {
-      console.error('Error searching books:', error);
       throw error;
     }
   }
@@ -419,7 +397,6 @@ export class SheetsService {
 
       return events;
     } catch (error) {
-      console.error('Error getting events:', error);
       throw error;
     }
   }
@@ -466,7 +443,6 @@ export class SheetsService {
       // Invalidate cache after creating event
       this.invalidateEventsCache();
     } catch (error) {
-      console.error('Error creating event:', error);
       throw error;
     }
   }
@@ -526,7 +502,6 @@ export class SheetsService {
 
       return registrations;
     } catch (error) {
-      console.error('Error getting event registrations:', error);
       throw error;
     }
   }
@@ -563,7 +538,6 @@ export class SheetsService {
         requestBody: { values },
       });
     } catch (error) {
-      console.error('Error registering for event:', error);
       throw error;
     }
   }
@@ -633,7 +607,6 @@ export class SheetsService {
 
       return registrations;
     } catch (error) {
-      console.error('Error getting user registrations:', error);
       throw error;
     }
   }
@@ -691,7 +664,6 @@ export class SheetsService {
         }
       }
     } catch (error) {
-      console.error('Error cancelling registration:', error);
       throw error;
     }
   }
@@ -718,7 +690,6 @@ export class SheetsService {
         requestBody: { values },
       });
     } catch (error) {
-      console.error('Error creating book request:', error);
       throw error;
     }
   }
@@ -773,7 +744,6 @@ export class SheetsService {
 
       return reservations;
     } catch (error) {
-      console.error('Error getting reservations:', error);
       throw error;
     }
   }
@@ -800,7 +770,6 @@ export class SheetsService {
         requestBody: { values },
       });
     } catch (error) {
-      console.error('Error creating reservation:', error);
       throw error;
     }
   }
@@ -864,7 +833,6 @@ export class SheetsService {
 
       return reservations;
     } catch (error) {
-      console.error('Error getting user reservations:', error);
       throw error;
     }
   }
@@ -921,7 +889,6 @@ export class SheetsService {
         }
       }
     } catch (error) {
-      console.error('Error cancelling reservation:', error);
       throw error;
     }
   }
@@ -946,7 +913,6 @@ export class SheetsService {
       try {
         existingReservations = await this.getUserBookReservations('');
       } catch (error) {
-        console.log('Could not fetch existing reservations for ID generation, using empty array');
       }
       
       let maxId = 0;
@@ -986,7 +952,6 @@ export class SheetsService {
       } catch (error: any) {
         // If not found in events file, try books file as fallback
         if (error.message && error.message.includes('Unable to parse range')) {
-          console.log('Reservations sheet not found in events file, trying books file...');
       await this.sheets.spreadsheets.values.append({
             spreadsheetId: this.spreadsheetIdBooks,
             range: 'Reservations!A:G',
@@ -998,7 +963,6 @@ export class SheetsService {
         }
       }
     } catch (error) {
-      console.error('Error creating book reservation:', error);
       throw error;
     }
   }
@@ -1023,35 +987,27 @@ export class SheetsService {
       let response;
       let range = 'Reservations!A:G';
       
-      console.log(`Attempting to get Reservations sheet from events file: ${this.spreadsheetIdEvents}`);
       try {
         response = await this.sheets.spreadsheets.values.get({
           spreadsheetId: this.spreadsheetIdEvents,
           range: range,
         });
-        console.log('Successfully found Reservations sheet in events file');
       } catch (error: any) {
-        console.error('Error getting Reservations from events file:', error.message);
         // If not found in events file, try books file as fallback
         if (error.message && (error.message.includes('Unable to parse range') || error.message.includes('Unable to parse'))) {
-          console.log('Reservations sheet not found in events file, trying books file...');
           try {
             response = await this.sheets.spreadsheets.values.get({
               spreadsheetId: this.spreadsheetIdBooks,
               range: range,
             });
-            console.log('Successfully found Reservations sheet in books file');
           } catch (booksError: any) {
-            console.error('Error getting Reservations from books file:', booksError.message);
             // Try to list available sheets to help debug
             try {
               const sheetsInfo = await this.sheets.spreadsheets.get({
                 spreadsheetId: this.spreadsheetIdEvents,
               });
               const sheetNames = sheetsInfo.data.sheets?.map((s: any) => s.properties?.title).filter(Boolean) || [];
-              console.log(`Available sheets in events file (${this.spreadsheetIdEvents}): ${sheetNames.join(', ')}`);
             } catch (e) {
-              console.error('Could not list sheets:', e);
             }
             throw booksError;
           }
@@ -1127,7 +1083,6 @@ export class SheetsService {
 
       return reservations;
     } catch (error) {
-      console.error('Error getting user book reservations:', error);
       throw error;
     }
   }
@@ -1160,7 +1115,6 @@ export class SheetsService {
       } catch (error: any) {
         // If not found in events file, try books file as fallback
         if (error.message && error.message.includes('Unable to parse range')) {
-          console.log('Reservations sheet not found in events file, trying books file...');
           targetSpreadsheetId = this.spreadsheetIdBooks;
           response = await this.sheets.spreadsheets.values.get({
             spreadsheetId: this.spreadsheetIdBooks,
@@ -1201,7 +1155,6 @@ export class SheetsService {
         }
       }
     } catch (error) {
-      console.error('Error cancelling book reservation:', error);
       throw error;
     }
   }

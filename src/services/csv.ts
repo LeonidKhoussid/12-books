@@ -27,7 +27,6 @@ export class CSVService {
     try {
       // Check if file exists
       if (!fs.existsSync(filePath)) {
-        console.warn(`CSV file does not exist: ${filePath}`);
         return [];
       }
 
@@ -59,11 +58,9 @@ export class CSVService {
         return records.filter(r => r !== null);
       } catch (parseError: any) {
         // If parsing fails, try to recover by parsing line by line
-        console.warn(`Error parsing CSV file ${filePath}, attempting line-by-line recovery:`, parseError.message);
         return this.readCSVLineByLine(filePath);
       }
     } catch (error) {
-      console.error(`Error reading CSV file ${filePath}:`, error);
       return [];
     }
   }
@@ -90,7 +87,6 @@ export class CSVService {
         });
         headers = headerRecords[0] || [];
       } catch (error) {
-        console.error('Error parsing CSV header:', error);
         return [];
       }
       
@@ -119,14 +115,12 @@ export class CSVService {
           }
         } catch (rowError) {
           // Skip problematic rows
-          console.warn(`Skipping problematic row ${i + 1}:`, rowError);
           continue;
         }
       }
       
       return records;
     } catch (error) {
-      console.error(`Error in line-by-line CSV reading:`, error);
       return [];
     }
   }
@@ -158,7 +152,6 @@ export class CSVService {
       
       fs.writeFileSync(filePath, csvContent, 'utf-8');
     } catch (error) {
-      console.error(`Error writing CSV file ${filePath}:`, error);
       throw error;
     } finally {
       // Release lock
@@ -166,7 +159,6 @@ export class CSVService {
         try {
           await release();
         } catch (releaseError) {
-          console.error(`Error releasing lock for ${filePath}:`, releaseError);
         }
       }
     }
@@ -196,7 +188,6 @@ export class CSVService {
         
         // First record is date row, second is header row
         const headers = allRecords[1] || [];
-        console.log(`CSV Headers (first 10):`, headers.slice(0, 10).map((h: string, i: number) => `${i}: "${h}"`).join(', '));
         
         const titleIdx = headers.findIndex((h: string) => h && (h.trim().includes('Название') || h.trim().includes('Title')));
         const authorIdx = headers.findIndex((h: string) => h && (h.trim().includes('Автор') || h.trim().includes('Author')));
@@ -205,16 +196,12 @@ export class CSVService {
         const priceIdx = headers.findIndex((h: string) => h && (h.trim().includes('Цена') || h.trim().includes('Price')));
         const publisherIdx = headers.findIndex((h: string) => h && (h.trim().includes('Поставщик') || h.trim().includes('Publisher')));
         
-        console.log(`Column indices - Title: ${titleIdx}, Author: ${authorIdx}, Availability: ${availabilityIdx}`);
         
         if (titleIdx === -1 || authorIdx === -1) {
-          console.error('Could not find required columns in books CSV');
-          console.error('All headers:', headers.map((h: string, i: number) => `${i}: "${h}"`).join(', '));
           return [];
         }
         
         if (availabilityIdx === -1) {
-          console.warn('Could not find "Наличие" column, defaulting to 0 availability');
         }
         
         // Parse all data rows (starting from index 2, skipping date row and header row)
@@ -229,12 +216,10 @@ export class CSVService {
             
             // Debug: log first few rows with authors
             if (i === 2 && author) {
-              console.log(`Sample row ${i}: title="${title}", author="${author}"`);
             }
             
             // Debug: log rows around where Нестерюк should be (rows 33-45 in CSV = indices 33-45 in records array)
             if (i >= 33 && i <= 45 && author) {
-              console.log(`Row ${i} (CSV record ${i+1}): title="${title.substring(0, 40)}...", author="${author}"`);
             }
             
             if (!title && !author) continue;
@@ -265,30 +250,24 @@ export class CSVService {
             });
           } catch (rowError) {
             // Skip problematic rows
-            console.warn(`Error parsing row ${i + 1}:`, rowError);
             continue;
           }
         }
         
         this.booksCache = books;
         this.lastBooksRead = now;
-        console.log(`Loaded ${books.length} books into cache`);
         // Log sample authors for debugging
         const sampleAuthors = [...new Set(books.slice(0, 20).map(b => b.author).filter(a => a))];
-        console.log(`Sample authors in cache:`, sampleAuthors);
       }
       
       // Filter by query from cache
       const queryLower = query.toLowerCase().trim();
-      console.log(`Searching for query: "${query}" (normalized: "${queryLower}")`);
-      console.log(`Total books in cache: ${this.booksCache.length}`);
       
       // Check if author exists in cache (for debugging)
       const authorsWithNesteryuk = this.booksCache
         .filter(b => b.author && b.author.toLowerCase().includes('нестерюк'))
         .map(b => b.author);
       if (authorsWithNesteryuk.length > 0) {
-        console.log(`Found ${authorsWithNesteryuk.length} books with "нестерюк" in author:`, [...new Set(authorsWithNesteryuk)].slice(0, 10));
       }
       
       const results = this.booksCache.filter(book => {
@@ -333,10 +312,8 @@ export class CSVService {
         return false;
       });
       
-      console.log(`Found ${results.length} matching books`);
       return results;
     } catch (error) {
-      console.error('Error searching books:', error);
       throw error;
     }
   }
@@ -396,7 +373,6 @@ export class CSVService {
       
       return this.eventsCache;
     } catch (error) {
-      console.error('Error getting events:', error);
       throw error;
     }
   }
@@ -451,7 +427,6 @@ export class CSVService {
       // Pre-load the new event into cache
       await this.getEvents(true);
     } catch (error) {
-      console.error('Error creating event:', error);
       throw error;
     }
   }
@@ -504,7 +479,6 @@ export class CSVService {
       this.lastEventsRead = 0;
       await this.getEvents(true);
     } catch (error) {
-      console.error('Error updating event:', error);
       throw error;
     }
   }
@@ -545,7 +519,6 @@ export class CSVService {
       this.lastEventsRead = 0;
       await this.getEvents(true);
     } catch (error) {
-      console.error('Error deleting event:', error);
       throw error;
     }
   }
@@ -594,7 +567,6 @@ export class CSVService {
       
       return this.registrationsCache.filter(r => r.eventId === eventId && r.status === 'Registered');
     } catch (error) {
-      console.error('Error getting event registrations:', error);
       throw error;
     }
   }
@@ -648,7 +620,6 @@ export class CSVService {
       this.registrationsCache = null;
       this.lastRegistrationsRead = 0;
     } catch (error) {
-      console.error('Error registering for event:', error);
       throw error;
     }
   }
@@ -689,7 +660,6 @@ export class CSVService {
       this.registrationsCache = null;
       this.lastRegistrationsRead = 0;
     } catch (error) {
-      console.error('Error cancelling registration:', error);
       throw error;
     }
   }
@@ -697,7 +667,6 @@ export class CSVService {
   // Book request operations - not implemented in CSV yet
   async createBookRequest(request: Omit<BookRequest, 'timestamp'>): Promise<void> {
     // TODO: Implement book requests CSV if needed
-    console.log('Book request created (not saved to CSV):', request);
   }
 
   // Book reservation operations
@@ -755,7 +724,6 @@ export class CSVService {
       
       // Note: Book reservations don't have cache, but if added in future, invalidate here
     } catch (error) {
-      console.error('Error creating book reservation:', error);
       throw error;
     }
   }
@@ -794,7 +762,6 @@ export class CSVService {
       
       return reservations;
     } catch (error) {
-      console.error('Error getting user book reservations:', error);
       throw error;
     }
   }
@@ -843,7 +810,6 @@ export class CSVService {
       
       // Note: Book reservations don't have cache, but if added in future, invalidate here
     } catch (error) {
-      console.error('Error cancelling book reservation:', error);
       throw error;
     }
   }
@@ -856,7 +822,6 @@ export class CSVService {
 
   async createReservation(reservation: Omit<Reservation, 'timestamp'>): Promise<void> {
     // TODO: Implement reservations CSV if needed
-    console.log('Reservation created (not saved to CSV):', reservation);
   }
 
   async getUserReservations(telegramId: string): Promise<Reservation[]> {
@@ -866,7 +831,6 @@ export class CSVService {
 
   async cancelReservation(telegramId: string, date: string, time: string): Promise<void> {
     // TODO: Implement reservations CSV if needed
-    console.log('Reservation cancelled (not saved to CSV):', { telegramId, date, time });
   }
 
   // Subscriber operations removed - subscribers are handled via Telegram channel link

@@ -197,19 +197,15 @@ export async function handleCreateEventTemplateInput(
     return;
   }
 
-  // Validate and clean poster URL if provided
+  // Clean poster URL (NO validation – Telegram will handle it)
   if (posterUrl) {
-    const cleanUrl = posterUrl.replace(/[\[\]]/g, "").trim();
-    const urlPattern = /^https?:\/\/.+\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i;
-    if (!urlPattern.test(cleanUrl)) {
-      // Warn but don't block - event will be created without poster
-      console.warn(
-        `Invalid poster URL format: ${posterUrl}, cleaned to: ${cleanUrl}`
+    posterUrl = posterUrl
+      .replace(/[\[\]]/g, "")
+      .trim()
+      .replace(
+        /https:\/\/drive\.google\.com\/file\/d\/([^/]+)\/view.*/,
+        "https://drive.google.com/uc?export=view&id=$1"
       );
-      posterUrl = undefined; // Clear invalid URL
-    } else {
-      posterUrl = cleanUrl; // Use cleaned URL
-    }
   }
 
   // Check if event already exists
@@ -253,7 +249,6 @@ export async function handleCreateEventTemplateInput(
 
     clearSession(String(user.id));
   } catch (error: any) {
-    console.error("Error creating event:", error);
     await ctx.reply(
       `❌ Произошла ошибка при создании мероприятия: ${
         error.message || "Неизвестная ошибка"
@@ -487,7 +482,6 @@ export async function handleCreateEventPosterInput(
 
     clearSession(String(user.id));
   } catch (error: any) {
-    console.error("Error creating event:", error);
     await ctx.reply(
       `Произошла ошибка при создании мероприятия: ${
         error.message || "Неизвестная ошибка"

@@ -24,7 +24,6 @@ export class ReminderService {
       await this.checkAndSendReminders();
     });
 
-    console.log('Reminder service started');
   }
 
   private async checkAndSendReminders() {
@@ -32,7 +31,6 @@ export class ReminderService {
       await this.checkEventReminders();
       await this.checkReservationReminders();
     } catch (error) {
-      console.error('Error checking reminders:', error);
     }
   }
 
@@ -56,12 +54,10 @@ export class ReminderService {
         // Combine date and time
         const timeParts = event.time.split(':');
         if (timeParts.length !== 2) {
-          console.error(`Invalid time format: ${event.time}`);
           continue;
         }
         const [hours, minutes] = timeParts.map(Number);
         if (isNaN(hours) || isNaN(minutes)) {
-          console.error(`Invalid time values: ${event.time}`);
           continue;
         }
         eventDate.setHours(hours, minutes, 0, 0);
@@ -89,7 +85,6 @@ export class ReminderService {
                 if (!telegramId) {
                   // If it's a username format, we can't send reminder (need numeric ID)
                   // Skip reminders for username-only registrations
-                  console.warn(`Cannot send reminder to username: ${reg.telegramId} (need numeric ID)`);
                   continue;
                 }
                 
@@ -105,7 +100,6 @@ export class ReminderService {
                 this.sentReminders.set(userReminderKey, now.getTime());
                 sentCount++;
               } catch (error) {
-                console.error(`Error sending reminder to ${reg.telegramId}:`, error);
               }
             }
           }
@@ -117,7 +111,6 @@ export class ReminderService {
         }
       }
     } catch (error) {
-      console.error('Error checking event reminders:', error);
     }
   }
 
@@ -143,12 +136,10 @@ export class ReminderService {
         // Combine date and time
         const timeParts = reservation.time.split(':');
         if (timeParts.length !== 2) {
-          console.error(`Invalid time format: ${reservation.time}`);
           continue;
         }
         const [hours, minutes] = timeParts.map(Number);
         if (isNaN(hours) || isNaN(minutes)) {
-          console.error(`Invalid time values: ${reservation.time}`);
           continue;
         }
         reservationDate.setHours(hours, minutes, 0, 0);
@@ -160,7 +151,6 @@ export class ReminderService {
         if (diffHours >= 23 && diffHours <= 25) {
           const telegramId = parseTelegramId(reservation.telegramId);
           if (!telegramId) {
-            console.error(`Invalid telegramId for reservation reminder: ${reservation.telegramId}`);
             continue;
           }
           
@@ -173,14 +163,12 @@ export class ReminderService {
               `Ждем вас! 🪑`
             );
           } catch (error) {
-            console.error(`Error sending reservation reminder to ${telegramId}:`, error);
           }
 
           this.sentReminders.set(reminderKey, now.getTime());
         }
       }
     } catch (error) {
-      console.error('Error checking reservation reminders:', error);
     }
   }
 

@@ -29,7 +29,6 @@ export async function handleEventsMenu(ctx: Context) {
       { reply_markup: getEventsMenuKeyboard() }
     );
   } catch (error) {
-    console.error('Error handling events menu:', error);
     await ctx.reply(
       'Произошла ошибка. Попробуйте позже.',
       { reply_markup: getBackToMenuKeyboard() }
@@ -78,7 +77,6 @@ export async function handleEventsList(ctx: Context) {
       { reply_markup: getEventsListKeyboard(eventsList) }
     );
   } catch (error) {
-    console.error('Error handling events list:', error);
     await ctx.reply(
       'Произошла ошибка при загрузке мероприятий. Попробуйте позже.',
       { reply_markup: getEventsMenuKeyboard() }
@@ -141,33 +139,31 @@ export async function handleEventSelect(ctx: Context, eventId: string) {
       message += `👥 Мест: ${currentCount}/${event.capacity}\n`;
     }
     
-    // Try to send photo if poster URL is valid
+    // Try to send poster (Telegram handles validation)
     if (event.posterUrl) {
-      // Clean and validate URL
-      const cleanUrl = event.posterUrl.trim().replace(/[\[\]]/g, ''); // Remove brackets
-      const urlPattern = /^https?:\/\/.+\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i;
-      
-      if (urlPattern.test(cleanUrl)) {
-        try {
-          await ctx.replyWithPhoto(cleanUrl, {
-            caption: message,
-            reply_markup: getEventKeyboard(eventId),
-          });
-          return;
-        } catch (photoError: any) {
-          // If photo fails, fall back to text message
-          console.warn('Failed to send photo, falling back to text:', photoError.message);
-          // Continue to send text message below
-        }
-      } else {
-        console.warn('Invalid poster URL format:', cleanUrl);
+      const cleanUrl = event.posterUrl
+        .trim()
+        .replace(/[\[\]]/g, '') // remove accidental brackets
+        .replace(
+          /https:\/\/drive\.google\.com\/file\/d\/([^/]+)\/view.*/,
+          'https://drive.google.com/uc?export=view&id=$1'
+        );
+
+      try {
+        await ctx.replyWithPhoto(cleanUrl, {
+          caption: message,
+          reply_markup: getEventKeyboard(eventId),
+        });
+        return; // IMPORTANT: stop here if photo was sent
+      } catch (err) {
+        console.error('Poster failed, falling back to text:', cleanUrl);
       }
+
     }
     
     // Send text message (either no poster URL or photo failed)
     await ctx.reply(message, { reply_markup: getEventKeyboard(eventId) });
   } catch (error) {
-    console.error('Error handling event select:', error);
     await ctx.reply('Произошла ошибка. Попробуйте позже.', { reply_markup: getBackToMenuKeyboard() });
   }
 }
@@ -212,7 +208,6 @@ export async function handleEventRegister(ctx: Context, eventId: string) {
       }
     }
   } catch (error) {
-    console.error('Error handling event register:', error);
     await ctx.reply('Произошла ошибка. Попробуйте позже.', { reply_markup: getBackToMenuKeyboard() });
   }
 }
@@ -392,7 +387,6 @@ export async function handleEventPhoneInput(ctx: Context, phone: string) {
       
       // Don't clear session here - user might want to add to calendar
   } catch (error) {
-    console.error('Error registering for event:', error);
     await ctx.reply(
       'Произошла ошибка при регистрации. Попробуйте позже.',
       { reply_markup: getBackToMenuKeyboard() }
@@ -462,14 +456,12 @@ export async function handleEventCalendar(ctx: Context, eventId: string) {
         { reply_markup: replyKeyboard }
       );
     } catch (error: any) {
-      console.error('Error generating calendar:', error);
       await ctx.reply(
         `Ошибка при создании календарного события: ${error.message || 'Неизвестная ошибка'}`,
         { reply_markup: getBackToMenuKeyboard() }
       );
     }
   } catch (error) {
-    console.error('Error handling calendar:', error);
     await ctx.reply('Произошла ошибка. Попробуйте позже.', { reply_markup: getBackToMenuKeyboard() });
   }
 }
@@ -508,14 +500,12 @@ export async function handleEventICalDownload(ctx: Context, eventId: string) {
         reply_markup: getBackToMenuKeyboard(),
       });
     } catch (error: any) {
-      console.error('Error generating iCal:', error);
       await ctx.reply(
         `Ошибка при создании файла календаря: ${error.message || 'Неизвестная ошибка'}`,
         { reply_markup: getBackToMenuKeyboard() }
       );
     }
   } catch (error) {
-    console.error('Error handling iCal download:', error);
     await ctx.reply('Произошла ошибка. Попробуйте позже.', { reply_markup: getBackToMenuKeyboard() });
   }
 }
@@ -570,7 +560,6 @@ export async function handleMyRegistrations(ctx: Context) {
       reply_markup: getMyRegistrationsKeyboard(registrationsList),
     });
   } catch (error) {
-    console.error('Error handling my registrations:', error);
     await ctx.reply('Произошла ошибка. Попробуйте позже.', { reply_markup: getBackToMenuKeyboard() });
   }
 }
@@ -593,7 +582,6 @@ export async function handleEventCancel(ctx: Context, eventId: string) {
       { reply_markup: getEventsMenuKeyboard() }
     );
   } catch (error) {
-    console.error('Error cancelling event registration:', error);
     await ctx.reply('Произошла ошибка при отмене регистрации.', { reply_markup: getEventsMenuKeyboard() });
   }
 }

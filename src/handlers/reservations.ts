@@ -80,7 +80,6 @@ export async function handleReservationDateMenu(ctx: Context) {
         dates.push(dateStr);
       }
     } catch (error) {
-      console.error(`Error checking availability for ${dateStr}:`, error);
       // If there's an error, include the date anyway to avoid blocking users
       dates.push(dateStr);
     }
@@ -147,7 +146,6 @@ export async function handleReservationDateSelect(
       { reply_markup: getAvailableTimeKeyboard(availableTimes) }
     );
   } catch (error) {
-    console.error("Error handling reservation date select:", error);
     await ctx.reply("Произошла ошибка. Попробуйте позже.", {
       reply_markup: getBackToMenuKeyboard(),
     });
@@ -254,7 +252,6 @@ export async function handleReservationTimeSelect(
       reply_markup: getPeopleCountKeyboard(),
     });
   } catch (error) {
-    console.error("Error handling reservation time select:", error);
     await ctx.reply("Произошла ошибка. Попробуйте позже.", {
       reply_markup: getBackToMenuKeyboard(),
     });
@@ -483,7 +480,6 @@ export async function handleReservationPhoneInput(ctx: Context, phone: string) {
 
     clearSession(String(user.id));
   } catch (error) {
-    console.error("Error creating reservation:", error);
     await ctx.reply("Произошла ошибка при бронировании. Попробуйте позже.", {
       reply_markup: getBackToMenuKeyboard(),
     });
@@ -525,7 +521,6 @@ export async function handleMyReservations(ctx: Context) {
       reply_markup: getMyReservationsKeyboard(reservationsList),
     });
   } catch (error) {
-    console.error("Error handling my reservations:", error);
     await ctx.reply("Произошла ошибка. Попробуйте позже.", {
       reply_markup: getBackToMenuKeyboard(),
     });
@@ -592,7 +587,6 @@ export async function handleReservationCancel(
 
     clearSession(String(user.id));
   } catch (error) {
-    console.error("Error cancelling reservation:", error);
     await ctx.reply("Произошла ошибка при отмене бронирования.", {
       reply_markup: getBackToMenuKeyboard(),
     });

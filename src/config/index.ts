@@ -32,5 +32,4 @@ if (!config.telegramToken) {
   throw new Error("TELEGRAM_BOT_TOKEN is required");
 }
 if (!config.googleServiceAccountEmail || !config.googlePrivateKey) {
-  console.warn("Warning: Google Sheets credentials not configured. Bot will not be able to access Google Sheets.");
 }

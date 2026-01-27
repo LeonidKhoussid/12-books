@@ -27,7 +27,6 @@ export async function withRetry<T>(
       
       // Calculate delay with exponential backoff
       const delayMs = baseDelayMs * Math.pow(2, attempt);
-      console.log(`Retry attempt ${attempt + 1}/${maxRetries} after ${delayMs}ms`);
       await new Promise(resolve => setTimeout(resolve, delayMs));
     }
   }

@@ -8,7 +8,6 @@ import { Book } from '../types';
 const sheetsService = new SheetsService();
 
 export async function handleBookRequestMenu(ctx: Context) {
-  console.log('handleBookRequestMenu called');
   try {
     const user = ctx.from;
     if (user) {
@@ -16,24 +15,19 @@ export async function handleBookRequestMenu(ctx: Context) {
       updateSessionState(String(user.id), 'books_menu', {});
     }
     
-    console.log('Sending reply message...');
     await ctx.reply(
       '📚 Книги\n\nВыберите действие:',
       { reply_markup: getBooksMenuKeyboard() }
     );
-    console.log('Reply message sent successfully');
   } catch (error) {
-    console.error('Error in handleBookRequestMenu:', error);
     try {
       await ctx.reply('Произошла ошибка. Попробуйте позже.');
     } catch (e) {
-      console.error('Failed to send error message:', e);
     }
   }
 }
 
 export async function handleBookRequest(ctx: Context) {
-  console.log('handleBookRequest called');
   await ctx.reply(
     '📚 Запрос книги\n\n' +
     'Пожалуйста, отправьте название книги, автора и издательство (если известно).\n\n' +
@@ -43,10 +37,8 @@ export async function handleBookRequest(ctx: Context) {
 
   const user = ctx.from;
   if (user) {
-    console.log(`Setting session state to book_request_query for user ${user.id}`);
     updateSessionState(String(user.id), 'book_request_query', {});
   } else {
-    console.error('No user found in handleBookRequest');
   }
 }
 
@@ -73,7 +65,6 @@ export async function handleBookQueryInput(ctx: Context, query: string) {
     // Search in inventory
     const books = await sheetsService.searchBooks(query);
 
-    console.log(`Search query: "${query}", Found ${books.length} books total`);
 
     if (books.length > 0) {
       // Log availability info for debugging
@@ -81,11 +72,9 @@ export async function handleBookQueryInput(ctx: Context, query: string) {
         acc[b.availability] = (acc[b.availability] || 0) + 1;
         return acc;
       }, {} as Record<number, number>);
-      console.log('Availability distribution:', availabilityCounts);
       
       // Filter books with availability > 0
       const availableBooks = books.filter(b => b.availability > 0);
-      console.log(`Found ${availableBooks.length} books with availability > 0`);
 
       if (availableBooks.length > 0) {
         // Limit to first 10 books to avoid too many buttons
@@ -201,7 +190,6 @@ export async function handleBookQueryInput(ctx: Context, query: string) {
 
     await ctx.reply('Введите ваше имя:', { reply_markup: getBackToMenuKeyboard() });
   } catch (error) {
-    console.error('Error handling book query:', error);
     await ctx.reply('Произошла ошибка при поиске книги. Попробуйте позже.', {
       reply_markup: getBackToMenuKeyboard(),
     });
@@ -285,7 +273,6 @@ export async function handleBookRequestPhoneInput(ctx: Context, phone: string) {
 
     clearSession(String(user.id));
   } catch (error) {
-    console.error('Error creating book request:', error);
     await ctx.reply(
       'Произошла ошибка при создании запроса. Попробуйте позже.',
       { reply_markup: getBackToMenuKeyboard() }
@@ -369,7 +356,6 @@ export async function handleBookSelectFromKeyboard(ctx: Context, selection: stri
       bookData: book,
     });
   } catch (error) {
-    console.error('Error handling book select:', error);
     await ctx.reply('Произошла ошибка. Попробуйте еще раз.', {
       reply_markup: getBackToMenuKeyboard(),
     });
@@ -428,7 +414,6 @@ export async function handleBookReserve(ctx: Context) {
       { reply_markup: keyboard }
     );
   } catch (error) {
-    console.error('Error handling book reserve:', error);
     await ctx.reply('Произошла ошибка. Попробуйте позже.', {
       reply_markup: getBackToMenuKeyboard(),
     });
@@ -634,7 +619,6 @@ export async function handleBookReserveQuantity(ctx: Context, quantityStr: strin
 
     clearSession(String(user.id));
   } catch (error) {
-    console.error('Error creating book reservation:', error);
     await ctx.reply(
       'Произошла ошибка при бронировании. Попробуйте позже.',
       { reply_markup: getBackToMenuKeyboard() }
@@ -681,7 +665,6 @@ export async function handleMyBookReservations(ctx: Context) {
       reply_markup: getMyBookReservationsKeyboard(reservationsList),
     });
   } catch (error) {
-    console.error('Error handling my book reservations:', error);
     await ctx.reply('Произошла ошибка. Попробуйте позже.', {
       reply_markup: getBackToMenuKeyboard(),
     });
@@ -698,7 +681,6 @@ export async function handleBookReservationCancel(ctx: Context, reservationId: s
       ? `@${user.username}` 
       : user.id;
     
-    console.log(`Cancelling book reservation ${reservationId} for user ${telegramIdentifier}`);
     await sheetsService.cancelBookReservation(telegramIdentifier, reservationId);
 
     await ctx.reply(
@@ -706,7 +688,6 @@ export async function handleBookReservationCancel(ctx: Context, reservationId: s
       { reply_markup: getBackToMenuKeyboard() }
     );
   } catch (error) {
-    console.error('Error cancelling book reservation:', error);
     await ctx.reply('Произошла ошибка при отмене бронирования.', {
       reply_markup: getBackToMenuKeyboard(),
     });

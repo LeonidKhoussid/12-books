@@ -130,14 +130,12 @@ bot.on("message:document", async (ctx: Context) => {
 bot.on("message:text", async (ctx: Context) => {
   const user = ctx.from;
   if (!user) {
-    console.error('No user found in message:text handler');
     return;
   }
 
   const session = getSession(String(user.id));
   const text = ctx.message?.text?.trim();
   
-  console.log(`Received text message from user ${user.id}: "${text}", session state: ${session.state}`);
   
   if (!text || text.length === 0) {
     await ctx.reply("Пожалуйста, отправьте непустое сообщение.");
@@ -179,14 +177,12 @@ bot.on("message:text", async (ctx: Context) => {
               normalizedCancelText === normalizedShortTitle || 
               normalizedFullTitle.includes(normalizedCancelText) || 
               normalizedCancelText.includes(normalizedFullTitle.substring(0, 30))) {
-            console.log(`Found matching book reservation: ${res.id} for "${fullTitle}"`);
             await bookHandlers.handleBookReservationCancel(ctx, res.id);
             return;
           }
         }
       }
     } catch (error) {
-      console.error('Error checking book reservations for cancellation:', error);
       // Continue to normal flow if error occurs
     }
     
@@ -498,24 +494,19 @@ bot.on("message:text", async (ctx: Context) => {
       } else if (text === "📋 Мои бронирования столов") {
         await reservationHandlers.handleMyReservations(ctx);
       } else if (text === "📚 Запросить книгу") {
-        console.log(`📚 Запросить книгу button pressed, session state: ${session.state}`);
         try {
           // Check if this is from books menu or main menu
           if (session.state === "books_menu") {
             // This is from books menu
-            console.log('Calling handleBookRequest from books_menu');
             await bookHandlers.handleBookRequest(ctx);
           } else {
             // This is from main menu
-            console.log('Calling handleBookRequestMenu from main menu');
             await bookHandlers.handleBookRequestMenu(ctx);
           }
         } catch (error) {
-          console.error('Error handling book request:', error);
           try {
             await ctx.reply('Произошла ошибка. Попробуйте позже.');
           } catch (e) {
-            console.error('Failed to send error message:', e);
           }
         }
       } else if (text === "📚 Мои бронирования книг") {
@@ -830,15 +821,12 @@ bot.on("message:text", async (ctx: Context) => {
 // Error handling
 bot.catch((err) => {
   const ctx = err.ctx;
-  console.error(`Error while handling update ${ctx.update.update_id}:`);
   const e = err.error;
   
   // Log error without sensitive data
   const errorMessage = e instanceof Error ? e.message : String(e);
   const errorStack = e instanceof Error ? e.stack : undefined;
-  console.error("Error message:", errorMessage);
   if (errorStack) {
-    console.error("Error stack:", errorStack);
   }
 
   // Try to send error message to user
@@ -849,7 +837,6 @@ bot.catch((err) => {
     reply_markup: getMainMenuKeyboard(),
       }
     )
-    .catch(console.error);
 });
 
 // Start bot
@@ -858,12 +845,10 @@ async function startBot() {
     if (config.webhookUrl) {
       // Webhook mode - initialize bot first
       await bot.init();
-      console.log("Bot initialized");
       
       const webhookInfo = await bot.api.getWebhookInfo();
       if (webhookInfo.url !== config.webhookUrl) {
         await bot.api.setWebhook(config.webhookUrl);
-        console.log(`Webhook set to: ${config.webhookUrl}`);
       }
       
       // Start web server for webhook
@@ -875,22 +860,17 @@ async function startBot() {
           await bot.handleUpdate(req.body);
           res.sendStatus(200);
         } catch (error) {
-          console.error("Webhook error:", error);
           res.sendStatus(500);
         }
       });
       
       app.listen(config.port, () => {
-        console.log(`Bot running in webhook mode on port ${config.port}`);
       });
     } else {
       // Long polling mode
-      console.log("Starting bot in long polling mode...");
       await bot.start();
-      console.log("Bot is running!");
     }
   } catch (error) {
-    console.error("Failed to start bot:", error);
     process.exit(1);
   }
 }
