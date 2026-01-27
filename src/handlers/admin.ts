@@ -197,15 +197,9 @@ export async function handleCreateEventTemplateInput(
     return;
   }
 
-  // Clean poster URL (NO validation – Telegram will handle it)
+  // Clean poster URL
   if (posterUrl) {
-    posterUrl = posterUrl
-      .replace(/[\[\]]/g, "")
-      .trim()
-      .replace(
-        /https:\/\/drive\.google\.com\/file\/d\/([^/]+)\/view.*/,
-        "https://drive.google.com/uc?export=view&id=$1"
-      );
+    posterUrl = posterUrl.replace(/[\[\]]/g, "").trim();
   }
 
   // Check if event already exists
