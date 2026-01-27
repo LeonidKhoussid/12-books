@@ -413,6 +413,22 @@ export async function handleBookReserve(ctx: Context) {
       `Введите ваше имя и фамилию (например: Иван Иванов):`,
       { reply_markup: keyboard }
     );
+
+    // Offer prefilled name if it has both first and last name
+    if (prefilledName) {
+      const words = prefilledName.trim().split(/\s+/).filter(w => w.length > 0);
+      if (words.length >= 2) {
+        const useNameKeyboard = new Keyboard()
+          .text('✅ Использовать это имя')
+          .row()
+          .text('🏠 Главное меню')
+          .resized();
+
+        await ctx.reply(`Или используйте предзаполненное: ${prefilledName}`, {
+          reply_markup: useNameKeyboard,
+        });
+      }
+    }
   } catch (error) {
     await ctx.reply('Произошла ошибка. Попробуйте позже.', {
       reply_markup: getBackToMenuKeyboard(),

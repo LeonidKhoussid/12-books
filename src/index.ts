@@ -186,8 +186,60 @@ bot.on("message:text", async (ctx: Context) => {
       // Continue to normal flow if error occurs
     }
     
-    // If not a book reservation, continue to normal flow
-    // (event and table reservation cancellation will be handled in their respective states)
+    // If not a book reservation, try event registration cancellation
+    try {
+      const eventTelegramIdentifier = user.username
+        ? `@${user.username}`
+        : user.id;
+      const userEventRegistrations = await sheetsService.getUserEventRegistrations(eventTelegramIdentifier);
+      const allEvents = await sheetsService.getEvents();
+      const eventsMap = new Map(allEvents.map(e => [e.eventId, e]));
+
+      for (const reg of userEventRegistrations) {
+        const event = eventsMap.get(reg.eventId);
+        if (event) {
+          const eventName = event.name.trim();
+          const shortName = eventName.length > 35 ? eventName.substring(0, 35) + '...' : eventName;
+          const normalizedCancel = cancelText.toLowerCase().trim();
+          const normalizedName = eventName.toLowerCase().trim();
+          const normalizedShort = shortName.toLowerCase().trim();
+
+          if (normalizedCancel === normalizedName ||
+              normalizedCancel === normalizedShort ||
+              normalizedName.includes(normalizedCancel) ||
+              normalizedCancel.includes(normalizedName.substring(0, 30))) {
+            await eventHandlers.handleEventCancel(ctx, reg.eventId);
+            return;
+          }
+        }
+      }
+    } catch (error) {
+      // Continue to normal flow
+    }
+  }
+
+  // Handle "use name" button before state-specific handlers
+  if (text === "✅ Использовать это имя") {
+    if (session.state === "event_registration" && session.data?.prefilledName) {
+      await eventHandlers.handleEventUseName(ctx, session.data.prefilledName);
+      return;
+    } else if (session.state === "reservation_name" && session.data?.prefilledName) {
+      await reservationHandlers.handleReservationUseName(ctx, session.data.prefilledName);
+      return;
+    } else if (session.state === "book_reserve_name" && session.data?.prefilledName) {
+      const prefilledName = session.data.prefilledName;
+      const words = prefilledName.trim().split(/\s+/).filter((w: string) => w.length > 0);
+      if (words.length >= 2) {
+        await bookHandlers.handleBookReserveNameInput(ctx, prefilledName);
+        return;
+      } else {
+        await ctx.reply(
+          'Предзаполненное имя не содержит фамилию. Пожалуйста, введите имя и фамилию:',
+          { reply_markup: getBackToMenuKeyboard() }
+        );
+        return;
+      }
+    }
   }
 
   // Handle different session states
